@@ -1,0 +1,28 @@
+name: CATACLYSM Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build APK
+        run: |
+          mkdir -p build
+          godot --headless --verbose --export-debug "Android" build/CATACLYSM-0.1-BETA.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CATACLYSM-0.1-BETA
+          path: build/CATACLYSM-0.1-BETA.apk
