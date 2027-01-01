@@ -1,0 +1,49 @@
+
+name: CATACLYSM Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Godot Android
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates
+          mkdir -p ~/.config/godot
+
+          echo "Installing export templates..."
+          wget -q https://downloads.tuxfamily.org/godotengine/4.3/Godot_v4.3-stable_export_templates.tpz -O templates.tpz
+          unzip -q templates.tpz -d templates
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          cp -r templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
+
+          echo "Preparing editor settings..."
+          echo '[gd_resource type="EditorSettings" format=3]' > ~/.config/godot/editor_settings-4.3.tres
+          echo '[resource]' >> ~/.config/godot/editor_settings-4.3.tres
+          echo 'export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"' >> ~/.config/godot/editor_settings-4.3.tres
+          echo 'export/android/android_sdk_path = "/usr/lib/android-sdk"' >> ~/.config/godot/editor_settings-4.3.tres
+          echo 'export/android/debug_keystore = "/root/debug.keystore"' >> ~/.config/godot/editor_settings-4.3.tres
+          echo 'export/android/debug_keystore_user = "androiddebugkey"' >> ~/.config/godot/editor_settings-4.3.tres
+          echo 'export/android/debug_keystore_pass = "android"' >> ~/.config/godot/editor_settings-4.3.tres
+
+      - name: Build APK
+        run: |
+          mkdir -p build
+          godot --headless --verbose --export-debug "Android" build/CATACLYSM-0.1-BETA.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CATACLYSM-0.1-BETA
+          path: build/CATACLYSM-0.1-BETA.apk
